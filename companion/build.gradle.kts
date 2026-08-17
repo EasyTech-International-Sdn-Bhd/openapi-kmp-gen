@@ -1,8 +1,10 @@
 import org.gradle.jvm.tasks.Jar
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.gradle.plugins.ide.idea.model.IdeaModel
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSetContainer
+import org.jetbrains.kotlin.gradle.tasks.Kotlin2JsCompile
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompileCommon
 import org.jetbrains.kotlin.gradle.tasks.KotlinNativeCompile
@@ -62,6 +64,11 @@ kotlin {
         withHostTest { }
     }
 
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        browser()
+    }
+
     iosArm64()
     iosSimulatorArm64()
     macosArm64()
@@ -93,6 +100,9 @@ kotlin {
         appleMain.dependencies {
             api(libs.ktor.client.darwin)
         }
+        wasmJsMain.dependencies {
+            api(libs.ktor.client.js)
+        }
         linuxMain.dependencies {
             api(libs.ktor.client.curl)
         }
@@ -118,6 +128,10 @@ mavenPublishing {
     coordinates(
         artifactId = name
     )
+}
+
+configurations.matching { it.name.startsWith("wasmJs") }.configureEach {
+    resolutionStrategy.force("org.jetbrains.kotlin:kotlin-stdlib:" + libs.versions.kotlin.get())
 }
 
 val buildConfigDir = layout.buildDirectory.dir("generated/buildConfig")
@@ -155,5 +169,9 @@ tasks.withType<KotlinNativeCompile>().configureEach {
 }
 
 tasks.withType<KotlinCompileCommon>().configureEach {
+    dependsOn(generateBuildConfig)
+}
+
+tasks.withType<Kotlin2JsCompile>().configureEach {
     dependsOn(generateBuildConfig)
 }
